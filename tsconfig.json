@@ -17,6 +17,8 @@
     "verbatimModuleSyntax": true,
     "declaration": true,
     "declarationMap": true,
+    "incremental": true,
+    "tsBuildInfoFile": "./tsconfig.tsbuildinfo",
     "stableTypeOrdering": true,
     "ignoreDeprecations": "6.0"
   },

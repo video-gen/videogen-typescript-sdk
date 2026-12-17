@@ -98,6 +98,16 @@ export const performRequest = async ({
     headers["X-VideoGen-Client"] = clientId;
   }
 
+  // In non-browser runtimes (Node/Deno/Bun), replace Node's generic `node`
+  // default User-Agent so request-log telemetry distinguishes SDK / hosted MCP
+  // traffic from arbitrary Node scripts.
+  if (typeof globalThis.document === "undefined") {
+    headers["User-Agent"] =
+      clientId != null && clientId.length > 0
+        ? `videogen-sdk-ts (${clientId})`
+        : "videogen-sdk-ts";
+  }
+
   let requestBody: string | undefined;
   if (body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -127,6 +137,16 @@ export const performRequest = async ({
   return parsed;
 };
 
+const hasAsciiControlChar = (value: string): boolean => {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+};
+
 export const fillPath = (
   template: string,
   params: Record<string, string>,
@@ -138,6 +158,14 @@ export const fillPath = (
         message: `Missing required path parameter "${name}"`,
         status: 0,
         body: { message: `Missing required path parameter "${name}"` },
+        requestId: null,
+      });
+    }
+    if (value === "." || value.includes("..") || hasAsciiControlChar(value)) {
+      throw new VideoGenError({
+        message: `Invalid path parameter "${name}"`,
+        status: 400,
+        body: { message: `Invalid path parameter "${name}"` },
         requestId: null,
       });
     }
